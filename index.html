@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💡 법률 상식 퀴즈 💡</title>
+<style>
+/*... (keep all your existing styles unchanged)... */
+</style>
+</head>
+<body>
+
+<div id="start-screen" class="screen-container active">
+<h1>⚖️ 법률 상식 퀴즈</h1>
+<p style="margin-bottom:30px;font-size:1.1em">매일 새로운 법률 상식을 퀴즈로 배워보세요.<br>한 세트당 5문제가 출제됩니다.</p>
+<button id="newQuizSetBtnEl" class="btn btn-primary">✨ 새 퀴즈 세트 생성</button>
+<button id="reviewBtnEl" class="btn btn-success" onclick="handleEnterReviewMode()">📚 지난 오답 복습하기</button>
+</div>
+
+<div id="quiz-screen" class="screen-container">
+<!--... (keep your existing quiz screen code unchanged)... -->
+</div>
+
+<div id="result-screen" class="screen-container">
+<!--... (keep your existing results screen code unchanged)... -->
+</div>
+
+<div id="review-screen" class="screen-container">
+<h1>📚 오답 노트</h1>
+<div id="review-list"></div>
+<button class="btn btn-secondary" onclick="location.reload()">🏠 처음으로 돌아가기</button>
+</div>
+
+<script>
+//... (keep your existing quiz logic code unchanged)...
+
+// Fix for review system
+let legalReviews = JSON.parse(localStorage.getItem('legalReviews')) || [];
+
+function handleEnterReviewMode() {
+    // Get all stored quizzes (including history)
+    const storedQuizzes = JSON.parse(localStorage.getItem(STORAGE_KEY_QUIZZES)) || [];
+    
+    // Combine with existing legalReviews array
+    legalReviews = legalReviews.concat(
+        storedQuizzes.filter(q => 
+          !q.is_correct_answered && 
+          !legalReviews.some(r => r.question === q.question)
+        )
+    );
+
+    // Update local storage with combined reviews
+    localStorage.setItem('legalReviews', JSON.stringify(legalReviews));
+
+    // Show review screen
+    document.querySelectorAll('.screen-container').forEach(el => el.classList.remove('active'));
+    document.getElementById('review-screen').classList.add('active');
+
+    // Populate review list
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = '';
+
+    if (legalReviews.length === 0) {
+        reviewList.innerHTML = '<p>오답 노트가 비어 있습니다.</p>';
+        return;
+    }
+
+    legalReviews.forEach((review, idx) => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `
+            <h3>${idx + 1}. ${review.question}</h3>
+            <p style="color:red">내 답: ${review.userAnswer}</p>
+            <p style="color:blue">정답: ${review.correctAnswer}</p>
+            <p>해설: ${review.explanation || '해설이 제공되지 않았습니다.'}</p>
+            <p>저장 시간: ${new Date(review.timestamp).toLocaleString()}</p>
+        `;
+        reviewList.appendChild(div);
+    });
+}
+
+// Event listener for review submission
+if (document.getElementById('reviewForm')) {
+    document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const quizzes = document.getElementById('quizzes').value;
+        const reviewKey = `review_${Date.now()}`;
+        
+        const reviewData = {
+            quizzes: quizzes,
+            timestamp: Date.now()
+        };
+        
+        localStorage.setItem(reviewKey, JSON.stringify(reviewData));
+        alert('리뷰가 저장되었습니다!');
+    });
+}
+</script>
+</body>
+</html>
